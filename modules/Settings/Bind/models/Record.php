@@ -147,7 +147,9 @@ class Settings_Bind_Record_Model extends Settings_Vtiger_Record_Model {
 		Bind_Setup::createTablesIfNeeded();
 
 		$db = PearDatabase::getInstance();
-		$result = $db->pquery('SELECT * FROM vtiger_bind_config WHERE isactive = 1 ORDER BY id DESC LIMIT 1', array());
+		// Not filtered by isactive - this module only ever holds one config row,
+		// and it must stay editable even while saved as inactive (isactive=0).
+		$result = $db->pquery('SELECT * FROM vtiger_bind_config ORDER BY id DESC LIMIT 1', array());
 
 		if ($result && $db->num_rows($result)) {
 			$moduleModel = Settings_Vtiger_Module_Model::getInstance($qualifiedModuleName);

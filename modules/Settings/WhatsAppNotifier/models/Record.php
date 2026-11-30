@@ -160,7 +160,9 @@ class Settings_WhatsAppNotifier_Record_Model extends Settings_Vtiger_Record_Mode
 		WhatsAppNotifier_Setup::createTablesIfNeeded();
 
 		$db = PearDatabase::getInstance();
-		$result = $db->pquery('SELECT * FROM vtiger_whatsappnotifier_servers WHERE isactive = 1 ORDER BY id DESC LIMIT 1', array());
+		// Not filtered by isactive - this module only ever holds one config row,
+		// and it must stay editable even while saved as inactive (isactive=0).
+		$result = $db->pquery('SELECT * FROM vtiger_whatsappnotifier_servers ORDER BY id DESC LIMIT 1', array());
 
 		if ($result && $db->num_rows($result)) {
 			$moduleModel = Settings_Vtiger_Module_Model::getInstance($qualifiedModuleName);
