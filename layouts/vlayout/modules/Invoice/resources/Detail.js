@@ -17,34 +17,37 @@ Inventory_Detail_Js("Invoice_Detail_Js",{
 	 * Bind_InvoiceSync_Model::sendInvoice() - this is only the UI trigger.
 	 */
 	triggerSendToBind: function(recordId) {
-		var params = {
-			url: 'index.php',
-			data: {
-				module: 'Bind',
-				action: 'SendInvoice',
-				record: recordId
-			}
-		};
-		var progressIndicatorElement = jQuery.progressIndicator();
-
-		AppConnector.request(params).then(
-			function(data) {
-				progressIndicatorElement.progressIndicator({'mode' : 'hide'});
-				var result = (data && data.result) ? data.result : {};
-				var isError = (data && data.success === false) || result.status === 'error';
-				Vtiger_Helper_Js.showPnotify({
-					text: result.message || (isError ? 'Error al enviar la factura a Bind' : 'Factura enviada a Bind'),
-					type: isError ? 'error' : 'success',
-					delay: '3000'
-				});
-				if (!isError) {
-					window.location.reload();
+		var message = app.vtranslate('JS_SEND_TO_BIND_CONFIRMATION');
+		Vtiger_Helper_Js.showConfirmationBox({'message' : message}).then(function() {
+			var params = {
+				url: 'index.php',
+				data: {
+					module: 'Bind',
+					action: 'SendInvoice',
+					record: recordId
 				}
-			},
-			function(error) {
-				progressIndicatorElement.progressIndicator({'mode' : 'hide'});
-				Vtiger_Helper_Js.showPnotify({ text: 'Error al enviar la factura a Bind (fallo de red)', type: 'error', delay: '3000' });
-			}
-		);
+			};
+			var progressIndicatorElement = jQuery.progressIndicator();
+
+			AppConnector.request(params).then(
+				function(data) {
+					progressIndicatorElement.progressIndicator({'mode' : 'hide'});
+					var result = (data && data.result) ? data.result : {};
+					var isError = (data && data.success === false) || result.status === 'error';
+					Vtiger_Helper_Js.showPnotify({
+						text: result.message || (isError ? 'Error al enviar la factura a Bind' : 'Factura enviada a Bind'),
+						type: isError ? 'error' : 'success',
+						delay: '3000'
+					});
+					if (!isError) {
+						window.location.reload();
+					}
+				},
+				function(error) {
+					progressIndicatorElement.progressIndicator({'mode' : 'hide'});
+					Vtiger_Helper_Js.showPnotify({ text: 'Error al enviar la factura a Bind (fallo de red)', type: 'error', delay: '3000' });
+				}
+			);
+		});
 	}
 },{});

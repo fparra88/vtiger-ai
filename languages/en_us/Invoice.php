@@ -52,4 +52,5 @@ $languageStrings = array(
 
 $jsLanguageStrings = array(
 	'JS_PLEASE_REMOVE_LINE_ITEM_THAT_IS_DELETED' => 'Please remove line item that is deleted',
+	'JS_SEND_TO_BIND_CONFIRMATION' => '¿Seguro que deseas enviar esta factura a Bind?',
 );

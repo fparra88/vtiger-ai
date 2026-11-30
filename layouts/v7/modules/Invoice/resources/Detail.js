@@ -17,18 +17,21 @@ Inventory_Detail_Js("Invoice_Detail_Js",{
 	 * Static (2nd arg) because the detail-view link calls Invoice_Detail_Js.triggerSendToBind().
 	 */
 	triggerSendToBind: function(recordId) {
-		app.helper.showProgress();
-		app.request.post({data: {module: 'Bind', action: 'SendInvoice', record: recordId}}).then(function(err, data) {
-			app.helper.hideProgress();
-			var result = (data && data.result) ? data.result : {};
-			var isError = !!err || result.status === 'error';
-			var message = result.message || (err && err.message) || (isError ? 'Error al enviar la factura a Bind' : 'Factura enviada a Bind');
-			if (isError) {
-				app.helper.showErrorNotification({message: message});
-			} else {
-				app.helper.showSuccessNotification({message: message});
-				window.location.reload();
-			}
+		var confirmMessage = app.vtranslate('JS_SEND_TO_BIND_CONFIRMATION');
+		app.helper.showConfirmationBox({'message' : confirmMessage}).then(function() {
+			app.helper.showProgress();
+			app.request.post({data: {module: 'Bind', action: 'SendInvoice', record: recordId}}).then(function(err, data) {
+				app.helper.hideProgress();
+				var result = (data && data.result) ? data.result : {};
+				var isError = !!err || result.status === 'error';
+				var message = result.message || (err && err.message) || (isError ? 'Error al enviar la factura a Bind' : 'Factura enviada a Bind');
+				if (isError) {
+					app.helper.showErrorNotification({message: message});
+				} else {
+					app.helper.showSuccessNotification({message: message});
+					window.location.reload();
+				}
+			});
 		});
 	}
 },{});
