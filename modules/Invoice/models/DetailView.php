@@ -26,6 +26,19 @@ class Invoice_DetailView_Model extends Inventory_DetailView_Model {
 			);
 			$linkModelList['DETAILVIEW'][] = Vtiger_Link_Model::getInstanceFromValues($basicActionLink);
 		}
+
+		// "Enviar a Bind" - manual trigger for the Bind invoicing integration (see
+		// modules/Bind/). Shown to anyone who can edit this Invoice; the action
+		// itself re-checks write access server-side.
+		if ($currentUserModel->hasModuleActionPermission($this->getModule()->getId(), 'EditView')) {
+			$bindActionLink = array(
+				'linktype' => 'DETAILVIEWBASIC',
+				'linklabel' => 'LBL_SEND_TO_BIND',
+				'linkurl' => 'javascript:Invoice_Detail_Js.triggerSendToBind("' . $recordModel->getId() . '");',
+				'linkicon' => ''
+			);
+			$linkModelList['DETAILVIEWBASIC'][] = Vtiger_Link_Model::getInstanceFromValues($bindActionLink);
+		}
 		return $linkModelList;
 	}
 }

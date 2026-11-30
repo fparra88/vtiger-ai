@@ -1,0 +1,39 @@
+<?php
+/*+***********************************************************************************
+ * Bind cron handler - resolves Invoice records left in 'pending'/'needs_verification'
+ * after "Enviar a Bind" (browser closed, network dropped mid-request, Bind 5xx)
+ * by querying Bind for the real outcome. Never re-creates an invoice that already
+ * has a bind_invoice_id - see modules/Bind/BindInvoiceSync.php::verifyStatus().
+ * Invoked by vtigercron.php via require_once - self-bootstraps per the convention
+ * in cron/modules/AIAssistant/aiassistant.service.
+ *
+ * Admin-configurable via:
+ *  - Settings > Bind: API credentials
+ *  - Settings > CRON Tasks: enable/disable this task and its run frequency
+ *************************************************************************************/
+
+require_once 'include/database/PearDatabase.php';
+require_once 'vtlib/Vtiger/Utils.php';
+require_once 'vtlib/Vtiger/Functions.php';
+require_once 'modules/Bind/BindInvoiceSync.php';
+
+function bind_run_status_sync() {
+	$invoiceIds = Bind_InvoiceSync_Model::getInvoiceIdsPendingVerification(10);
+
+	if (empty($invoiceIds)) {
+		echo "[Bind] No invoices pending verification.\n";
+		return;
+	}
+
+	echo "[Bind] Verifying " . count($invoiceIds) . " invoice(s) left in pending/needs_verification status.\n";
+	foreach ($invoiceIds as $invoiceId) {
+		try {
+			$result = Bind_InvoiceSync_Model::verifyStatus($invoiceId);
+			echo "[Bind] Invoice #$invoiceId -> " . $result['status'] . ' (' . $result['message'] . ")\n";
+		} catch (Exception $e) {
+			echo "[Bind] Invoice #$invoiceId verification failed: " . $e->getMessage() . "\n";
+		}
+	}
+}
+
+bind_run_status_sync();

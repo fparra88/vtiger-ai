@@ -7,4 +7,28 @@
  * All Rights Reserved.
  *************************************************************************************/
 
-Inventory_Detail_Js("Invoice_Detail_Js",{},{});
+Inventory_Detail_Js("Invoice_Detail_Js",{
+
+	/**
+	 * Calls the Bind invoicing integration (modules/Bind/) for this invoice and
+	 * reloads the page so the bind_status/bind_invoice_id fields and the related
+	 * Documents (PDF/XML) reflect the result. Duplicate-send protection is enforced
+	 * server-side in Bind_InvoiceSync_Model::sendInvoice(); this is only the trigger.
+	 * Static (2nd arg) because the detail-view link calls Invoice_Detail_Js.triggerSendToBind().
+	 */
+	triggerSendToBind: function(recordId) {
+		app.helper.showProgress();
+		app.request.post({data: {module: 'Bind', action: 'SendInvoice', record: recordId}}).then(function(err, data) {
+			app.helper.hideProgress();
+			var result = (data && data.result) ? data.result : {};
+			var isError = !!err || result.status === 'error';
+			var message = result.message || (err && err.message) || (isError ? 'Error al enviar la factura a Bind' : 'Factura enviada a Bind');
+			if (isError) {
+				app.helper.showErrorNotification({message: message});
+			} else {
+				app.helper.showSuccessNotification({message: message});
+				window.location.reload();
+			}
+		});
+	}
+},{});

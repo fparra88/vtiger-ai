@@ -33,6 +33,8 @@ $languageStrings = array(
 	'LBL_EXTENSIONS' => 'Extensions',
 	'LBL_PBXMANAGER' => 'PBXManager',
     'LBL_INTEGRATION' => 'Integration',
+    'LBL_BIND' => 'Bind Invoicing',
+    'LBL_BIND_DESCRIPTION' => 'Configure the Bind electronic invoicing integration',
     'LBL_EXCHANGE_CONNECTOR' => 'Exchange Connector',
     
     // Fields

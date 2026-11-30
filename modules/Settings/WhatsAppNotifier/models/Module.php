@@ -29,6 +29,7 @@ class Settings_WhatsAppNotifier_Module_Model extends Settings_Vtiger_Module_Mode
 				array('name' => 'business_account_id',	'label' => 'WhatsApp Business Account Id', 'type' => 'text'),
 				array('name' => 'verify_token',			'label' => 'Verify Token',				'type' => 'text'),
 				array('name' => 'app_secret',				'label' => 'App Secret (for webhook signature verification)', 'type' => 'password'),
+				array('name' => 'app_id',					'label' => 'App Id (needed to upload template media)', 'type' => 'text'),
 				array('name' => 'isactive',				'label' => 'Active',					'type' => 'radio'),
 		);
 

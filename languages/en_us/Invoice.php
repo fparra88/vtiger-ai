@@ -13,6 +13,8 @@ $languageStrings = array(
 	//DetailView Actions
 	'SINGLE_Invoice' => 'Invoice',
 	'LBL_EXPORT_TO_PDF' => 'Export to PDF',
+	'LBL_SEND_TO_BIND' => 'Enviar a Bind',
+	'LBL_BIND_BLOCK' => 'Facturación Bind',
     'LBL_SEND_MAIL_PDF' => 'Send Email with PDF',
 
 	//Basic strings

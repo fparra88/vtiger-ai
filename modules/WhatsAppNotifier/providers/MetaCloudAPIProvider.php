@@ -21,6 +21,7 @@ class WhatsAppNotifier_MetaCloudAPIProvider_Model {
 	private $accessToken;
 	private $businessAccountId;
 	private $verifyToken;
+	private $appId;
 
 	/**
 	 * Function to get an instance of the provider, initialised with the currently
@@ -45,8 +46,153 @@ class WhatsAppNotifier_MetaCloudAPIProvider_Model {
 		$instance->accessToken = Vtiger_Functions::fromProtectedText($row['access_token']);
 		$instance->businessAccountId = $row['business_account_id'];
 		$instance->verifyToken = $row['verify_token'];
+		$instance->appId = isset($row['app_id']) ? $row['app_id'] : null;
 
 		return $instance;
+	}
+
+	/**
+	 * Generic Graph API request (used for the template management endpoints).
+	 * @param String $method GET|POST|DELETE
+	 * @param String $path Path after the API version, e.g. '123/message_templates'
+	 * @param Array $params Query string (GET/DELETE) or JSON body (POST)
+	 * @return Array ['success'=>bool, 'data'=>Array|null, 'error'=>?String]
+	 */
+	private function request($method, $path, array $params = array()) {
+		$url = self::API_BASE_URL . '/' . self::API_VERSION . '/' . ltrim($path, '/');
+		$curlHandle = curl_init();
+		$headers = array('Authorization: Bearer ' . $this->accessToken);
+
+		if ($method === 'POST') {
+			curl_setopt($curlHandle, CURLOPT_POST, true);
+			curl_setopt($curlHandle, CURLOPT_POSTFIELDS, Zend_Json::encode($params));
+			$headers[] = 'Content-Type: application/json';
+		} else {
+			if (!empty($params)) {
+				$url .= (strpos($url, '?') === false ? '?' : '&') . http_build_query($params);
+			}
+			curl_setopt($curlHandle, CURLOPT_CUSTOMREQUEST, $method);
+		}
+		curl_setopt($curlHandle, CURLOPT_URL, $url);
+		curl_setopt($curlHandle, CURLOPT_HTTPHEADER, $headers);
+		curl_setopt($curlHandle, CURLOPT_RETURNTRANSFER, true);
+		curl_setopt($curlHandle, CURLOPT_SSL_VERIFYPEER, true);
+		curl_setopt($curlHandle, CURLOPT_TIMEOUT, 30);
+
+		$responseBody = curl_exec($curlHandle);
+		$curlError = curl_error($curlHandle);
+		curl_close($curlHandle);
+
+		return $this->parseResponse($responseBody, $curlError);
+	}
+
+	private function parseResponse($responseBody, $curlError) {
+		if ($responseBody === false) {
+			return array('success' => false, 'data' => null, 'error' => 'cURL error: ' . $curlError);
+		}
+		$data = json_decode($responseBody, true);
+		if (!is_array($data)) {
+			return array('success' => false, 'data' => null, 'error' => 'Unexpected response from WhatsApp API: ' . $responseBody);
+		}
+		if (isset($data['error'])) {
+			$message = isset($data['error']['error_user_msg']) ? $data['error']['error_user_msg'] : (isset($data['error']['message']) ? $data['error']['message'] : 'Unknown error');
+			return array('success' => false, 'data' => $data, 'error' => $message);
+		}
+		return array('success' => true, 'data' => $data, 'error' => null);
+	}
+
+	public function getAppId() {
+		return $this->appId;
+	}
+
+	/**
+	 * List every message template of the WhatsApp Business Account (follows paging).
+	 * @return Array ['success'=>bool, 'templates'=>Array, 'error'=>?String]
+	 */
+	public function listTemplates() {
+		$templates = array();
+		$path = $this->businessAccountId . '/message_templates';
+		$params = array('fields' => 'id,name,language,category,status,components,rejected_reason', 'limit' => 100);
+		for ($page = 0; $page < 50; $page++) {
+			$response = $this->request('GET', $path, $params);
+			if (!$response['success']) {
+				return array('success' => false, 'templates' => array(), 'error' => $response['error']);
+			}
+			if (!empty($response['data']['data'])) {
+				$templates = array_merge($templates, $response['data']['data']);
+			}
+			if (empty($response['data']['paging']['cursors']['after']) || empty($response['data']['paging']['next'])) {
+				break;
+			}
+			$params['after'] = $response['data']['paging']['cursors']['after'];
+		}
+		return array('success' => true, 'templates' => $templates, 'error' => null);
+	}
+
+	/**
+	 * Create a message template (goes to Meta review, status PENDING).
+	 * @param Array $components Meta "components" array (HEADER/BODY/FOOTER/BUTTONS)
+	 * @return Array ['success'=>bool, 'data'=>?, 'error'=>?]
+	 */
+	public function createTemplate($name, $languageCode, $category, array $components) {
+		return $this->request('POST', $this->businessAccountId . '/message_templates', array(
+			'name' => $name,
+			'language' => $languageCode,
+			'category' => $category,
+			'components' => $components,
+		));
+	}
+
+	/**
+	 * Delete every language version of a template by name.
+	 */
+	public function deleteTemplate($name) {
+		return $this->request('DELETE', $this->businessAccountId . '/message_templates', array('name' => $name));
+	}
+
+	/**
+	 * Resumable Upload API: uploads a local file and returns the header handle that
+	 * Meta requires as the sample ("header_handle") of a media header template.
+	 * @return Array ['success'=>bool, 'handle'=>?String, 'error'=>?String]
+	 */
+	public function uploadSampleMedia($filePath, $mimeType) {
+		if (empty($this->appId)) {
+			return array('success' => false, 'handle' => null, 'error' => 'App Id is not configured (Settings > WhatsApp Provider Configuration)');
+		}
+		if (!is_file($filePath)) {
+			return array('success' => false, 'handle' => null, 'error' => 'File not found');
+		}
+
+		$session = $this->request('POST', $this->appId . '/uploads?' . http_build_query(array(
+			'file_length' => filesize($filePath),
+			'file_type' => $mimeType,
+			'file_name' => basename($filePath),
+		)));
+		if (!$session['success'] || empty($session['data']['id'])) {
+			return array('success' => false, 'handle' => null, 'error' => $session['error'] ?: 'Could not start upload session');
+		}
+
+		// The upload endpoint takes the raw bytes and an "OAuth" (not Bearer) header.
+		$url = self::API_BASE_URL . '/' . self::API_VERSION . '/' . $session['data']['id'];
+		$curlHandle = curl_init($url);
+		curl_setopt($curlHandle, CURLOPT_POST, true);
+		curl_setopt($curlHandle, CURLOPT_POSTFIELDS, file_get_contents($filePath));
+		curl_setopt($curlHandle, CURLOPT_HTTPHEADER, array(
+			'Authorization: OAuth ' . $this->accessToken,
+			'file_offset: 0',
+		));
+		curl_setopt($curlHandle, CURLOPT_RETURNTRANSFER, true);
+		curl_setopt($curlHandle, CURLOPT_SSL_VERIFYPEER, true);
+		curl_setopt($curlHandle, CURLOPT_TIMEOUT, 120);
+		$responseBody = curl_exec($curlHandle);
+		$curlError = curl_error($curlHandle);
+		curl_close($curlHandle);
+
+		$upload = $this->parseResponse($responseBody, $curlError);
+		if (!$upload['success'] || empty($upload['data']['h'])) {
+			return array('success' => false, 'handle' => null, 'error' => $upload['error'] ?: 'Upload failed');
+		}
+		return array('success' => true, 'handle' => $upload['data']['h'], 'error' => null);
 	}
 
 	/**
@@ -58,14 +204,26 @@ class WhatsAppNotifier_MetaCloudAPIProvider_Model {
 	 * @param String $languageCode Template language code (default en_US)
 	 * @return Array ['success'=>bool, 'message_id'=>?, 'error'=>?]
 	 */
-	public function sendTemplate($toNumber, $templateName, array $bodyParams = array(), $languageCode = 'en_US', $relatedCrmId = null, $relatedModule = null) {
+	public function sendTemplate($toNumber, $templateName, array $bodyParams = array(), $languageCode = 'en_US', $relatedCrmId = null, $relatedModule = null, array $extraComponents = array()) {
 		$components = array();
+		// Header component (media link / text variable) must come first.
+		foreach ($extraComponents as $extra) {
+			if (isset($extra['type']) && $extra['type'] === 'header') {
+				$components[] = $extra;
+			}
+		}
 		if (!empty($bodyParams)) {
 			$parameters = array();
 			foreach ($bodyParams as $param) {
 				$parameters[] = array('type' => 'text', 'text' => (string) $param);
 			}
 			$components[] = array('type' => 'body', 'parameters' => $parameters);
+		}
+		// Button components (url variable, copy code, quick reply payload) go last.
+		foreach ($extraComponents as $extra) {
+			if (isset($extra['type']) && $extra['type'] === 'button') {
+				$components[] = $extra;
+			}
 		}
 
 		$template = array(

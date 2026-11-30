@@ -108,14 +108,15 @@ class Settings_WhatsAppNotifier_Record_Model extends Settings_Vtiger_Record_Mode
 			$this->get('business_account_id'),
 			$this->get('verify_token'),
 			$appSecret,
+			$this->get('app_id'),
 			$this->get('isactive'),
 		);
 
 		if ($id) {
-			$query = 'UPDATE vtiger_whatsappnotifier_servers SET phone_number_id = ?, access_token = ?, business_account_id = ?, verify_token = ?, app_secret = ?, isactive = ? WHERE id = ?';
+			$query = 'UPDATE vtiger_whatsappnotifier_servers SET phone_number_id = ?, access_token = ?, business_account_id = ?, verify_token = ?, app_secret = ?, app_id = ?, isactive = ? WHERE id = ?';
 			array_push($params, $id);
 		} else {
-			$query = 'INSERT INTO vtiger_whatsappnotifier_servers(phone_number_id, access_token, business_account_id, verify_token, app_secret, isactive) VALUES(?, ?, ?, ?, ?, ?)';
+			$query = 'INSERT INTO vtiger_whatsappnotifier_servers(phone_number_id, access_token, business_account_id, verify_token, app_secret, app_id, isactive) VALUES(?, ?, ?, ?, ?, ?, ?)';
 		}
 		$db->pquery($query, $params);
 

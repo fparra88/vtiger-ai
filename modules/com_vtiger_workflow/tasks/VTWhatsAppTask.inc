@@ -15,7 +15,7 @@ class VTWhatsAppTask extends VTTask {
 	public $executeImmediately = true;
 
 	public function getFieldNames() {
-		return array('whatsapp_recepient', 'template_name', 'param_values', 'use_ai_personalize');
+		return array('whatsapp_recepient', 'template_name', 'language_code', 'param_values', 'use_ai_personalize');
 	}
 
 	public function doTask($entity) {
@@ -69,7 +69,7 @@ class VTWhatsAppTask extends VTTask {
 		try {
 			$provider = WhatsAppNotifier_MetaCloudAPIProvider_Model::getInstance();
 			foreach ($recepients as $tonumber) {
-				$provider->sendTemplate($tonumber, $this->template_name, $paramValues, 'en_US', $relatedCRMid, $relatedModule);
+				$provider->sendTemplate($tonumber, $this->template_name, $paramValues, !empty($this->language_code) ? $this->language_code : 'en_US', $relatedCRMid, $relatedModule);
 			}
 		} catch (Exception $e) {
 			if ($log) {

@@ -29,6 +29,9 @@ class WhatsAppNotifier_Setup {
 		// AddColumn (idempotent) rather than in the CREATE TABLE above so it also
 		// reaches installs that already created the table before this existed.
 		Vtiger_Utils::AddColumn('vtiger_whatsappnotifier_servers', 'app_secret', 'TEXT');
+		// app_id is required by the Resumable Upload API, used to upload the sample
+		// media of WhatsApp templates that have an image/video/document header.
+		Vtiger_Utils::AddColumn('vtiger_whatsappnotifier_servers', 'app_id', 'VARCHAR(100) DEFAULT NULL');
 
 		if (!Vtiger_Utils::CheckTable('vtiger_whatsappnotifier_log')) {
 			Vtiger_Utils::CreateTable(

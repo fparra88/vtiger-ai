@@ -17,6 +17,7 @@ $languageStrings = array(
 	'access_token' => 'Access Token',
 	'business_account_id' => 'WhatsApp Business Account Id',
 	'verify_token' => 'Verify Token',
+	'app_id' => 'App Id (needed to upload template media)',
 	'WhatsAppNotifier' => 'WhatsApp Provider Configuration (Meta Cloud API)',
 );
 

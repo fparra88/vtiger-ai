@@ -23,6 +23,8 @@ class Settings_WhatsAppCronJobs_Edit_View extends Settings_Vtiger_Index_View {
 		$viewer = $this->getViewer($request);
 		$viewer->assign('RECORD_MODEL', $recordModel);
 		$viewer->assign('JOBS', $recordModel->getJobs());
+		require_once 'modules/WhatsAppTemplates/models/Template.php';
+		$viewer->assign('TEMPLATES', WhatsAppTemplates_Template_Model::getApprovedList());
 		$viewer->assign('QUALIFIED_MODULE_NAME', $qualifiedModuleName);
 
 		$viewer->view('EditView.tpl', $qualifiedModuleName);

@@ -39,7 +39,18 @@
 										<td class="fieldLabel"><label for="{$JOB_KEY}_template_name">{vtranslate('LBL_WHATSAPP_TEMPLATE_NAME', $QUALIFIED_MODULE_NAME)}</label></td>
 										<td class="fieldValue">
 											<div class="col-lg-6 col-md-6 col-sm-12">
-												<input type="text" class="inputElement form-control" id="{$JOB_KEY}_template_name" name="cronjobs[{$JOB_KEY}][template_name]" value="{$JOB.template_name}" placeholder="{vtranslate('LBL_WHATSAPP_TEMPLATE_NAME_PLACEHOLDER', $QUALIFIED_MODULE_NAME)}" />
+												<select class="form-control waTemplateSelect" id="{$JOB_KEY}_template_name" name="cronjobs[{$JOB_KEY}][template_name]" data-lang-target="#{$JOB_KEY}_language_code" data-current-lang="{$JOB.language_code|escape}">
+													<option value="">{vtranslate('LBL_SELECT_TEMPLATE', 'WhatsAppTemplates')}</option>
+													{foreach item=LANGS key=TPL_NAME from=$TEMPLATES}
+														<option value="{$TPL_NAME|escape}" data-langs="{$LANGS|implode:','|escape}" {if $TPL_NAME eq $JOB.template_name}selected{/if}>{$TPL_NAME|escape}</option>
+													{/foreach}
+													{if $JOB.template_name && !isset($TEMPLATES[$JOB.template_name])}
+														<option value="{$JOB.template_name|escape}" data-langs="{$JOB.language_code|escape}" selected>{$JOB.template_name|escape} ({vtranslate('LBL_TEMPLATE_NOT_FOUND', 'WhatsAppTemplates')})</option>
+													{/if}
+												</select>
+												{if empty($TEMPLATES)}
+													<small class="text-muted">{vtranslate('LBL_NO_APPROVED_TEMPLATES', 'WhatsAppTemplates')} <a href="index.php?module=WhatsAppTemplates&view=List">{vtranslate('WhatsAppTemplates', 'WhatsAppTemplates')}</a></small>
+												{/if}
 											</div>
 										</td>
 									</tr>
@@ -47,7 +58,7 @@
 										<td class="fieldLabel"><label for="{$JOB_KEY}_language_code">{vtranslate('LBL_LANGUAGE_CODE', $QUALIFIED_MODULE_NAME)}</label></td>
 										<td class="fieldValue">
 											<div class="col-lg-6 col-md-6 col-sm-12">
-												<input type="text" class="inputElement form-control" id="{$JOB_KEY}_language_code" name="cronjobs[{$JOB_KEY}][language_code]" value="{$JOB.language_code}" />
+												<select class="form-control" id="{$JOB_KEY}_language_code" name="cronjobs[{$JOB_KEY}][language_code]"></select>
 											</div>
 										</td>
 									</tr>
@@ -80,6 +91,19 @@
 
 	<script type="text/javascript">
 		jQuery(document).ready(function() {
+			// Language list follows the chosen template (languages that exist in Meta).
+			function fillLanguages(select) {
+				var langs = (select.find('option:selected').attr('data-langs') || '').split(',').filter(String);
+				var target = jQuery(select.attr('data-lang-target')).empty();
+				var current = select.attr('data-current-lang');
+				jQuery.each(langs, function(i, l) {
+					target.append(jQuery('<option>').val(l).text(l).prop('selected', l === current));
+				});
+				select.attr('data-current-lang', target.val() || '');
+			}
+			jQuery('.waTemplateSelect').each(function() { fillLanguages(jQuery(this)); })
+				.on('change', function() { jQuery(this).attr('data-current-lang', ''); fillLanguages(jQuery(this)); });
+
 			jQuery('#whatsAppCronJobsConfigForm').on('submit', function(e) {
 				e.preventDefault();
 				var form = jQuery(this);

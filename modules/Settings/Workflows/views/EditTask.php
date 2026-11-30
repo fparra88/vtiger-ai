@@ -126,6 +126,10 @@ class Settings_Workflows_EditTask_View extends Settings_Vtiger_Index_View {
 		$viewer->assign('dateFormat',$userModel->get('date_format'));
         $viewer->assign('timeFormat', $userModel->get('hour_format'));
 		$viewer->assign('MODULE', $moduleName);
+		if ($taskTypeModel->getName() === 'VTWhatsAppTask' && is_file('modules/WhatsAppTemplates/models/Template.php')) {
+			require_once 'modules/WhatsAppTemplates/models/Template.php';
+			$viewer->assign('WHATSAPP_TEMPLATES', WhatsAppTemplates_Template_Model::getApprovedList());
+		}
 		$viewer->assign('QUALIFIED_MODULE', $qualifiedModuleName);
 
 		
