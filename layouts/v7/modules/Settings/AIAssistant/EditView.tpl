@@ -100,16 +100,16 @@
 				e.preventDefault();
 				var form = jQuery(this);
 				var messageBox = jQuery('#aiAssistantSaveMessage');
-				var params = form.serializeArray();
-				var postData = { module: 'AIAssistant', parent: 'Settings', action: 'SaveAjax' };
-				jQuery.each(params, function(i, field) {
-					postData[field.name] = field.value;
-				});
+				// Build the POST body with form.serialize() (not a hand-rolled
+				// object keyed by field name) so repeated names - e.g. the
+				// allowed_roles[] checkboxes - all survive instead of the last
+				// one silently overwriting the others.
+				var postData = form.serialize() + '&module=AIAssistant&parent=Settings&action=SaveAjax';
 				// Explicitly include unchecked checkboxes as 0 so the server can tell
 				// "off" apart from "field not present".
 				form.find('input[type=checkbox]').each(function() {
 					if (!this.checked) {
-						postData[this.name] = '0';
+						postData += '&' + encodeURIComponent(this.name) + '=0';
 					}
 				});
 
