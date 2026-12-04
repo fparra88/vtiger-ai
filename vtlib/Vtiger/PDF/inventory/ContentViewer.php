@@ -13,6 +13,7 @@ include_once dirname(__FILE__) . '/../viewers/ContentViewer.php';
 class Vtiger_PDF_InventoryContentViewer extends Vtiger_PDF_ContentViewer {
 
 	protected $headerRowHeight = 8;
+	protected $headerRowGap = 1; // breathing room between header row and first line item
 	protected $onSummaryPage   = false;
 
 	function __construct() {
@@ -41,9 +42,16 @@ class Vtiger_PDF_InventoryContentViewer extends Vtiger_PDF_ContentViewer {
 			$this->displayWatermark($parent);
 		}
 		
-		// Header	
+		// Header: size the row to the tallest (possibly wrapped) label so the
+		// first line item never overlaps it.
 		$offsetX = 0;
 		$pdf->SetFont('','B');
+		$this->headerRowHeight = 8;
+		foreach($this->cells as $cellName => $cellWidth) {
+			if(!$cellWidth) continue;
+			$cellLabel = ($this->labelModel)? $this->labelModel->get($cellName, $cellName) : $cellName;
+			$this->headerRowHeight = max($this->headerRowHeight, ceil($pdf->GetStringHeight($cellLabel, $cellWidth)) + 1);
+		}
 		foreach($this->cells as $cellName => $cellWidth) {
 			$cellLabel = ($this->labelModel)? $this->labelModel->get($cellName, $cellName) : $cellName;
 			$pdf->MultiCell($cellWidth, $this->headerRowHeight, $cellLabel, 1, 'L', 0, 1, $contentFrame->x+$offsetX, $contentFrame->y);
@@ -51,7 +59,7 @@ class Vtiger_PDF_InventoryContentViewer extends Vtiger_PDF_ContentViewer {
 		}
 		$pdf->SetFont('','');
 		// Reset the y to use
-		$contentFrame->y += $this->headerRowHeight;
+		$contentFrame->y += $this->headerRowHeight + $this->headerRowGap;
 	}
 	
 	function drawCellBorder($parent, $cellHeights=False) {		
@@ -64,7 +72,7 @@ class Vtiger_PDF_InventoryContentViewer extends Vtiger_PDF_ContentViewer {
 		foreach($this->cells as $cellName => $cellWidth) {
 			$cellHeight = isset($cellHeights[$cellName])? $cellHeights[$cellName] : $contentFrame->h;
 
-			$offsetY = $contentFrame->y-$this->headerRowHeight;			
+			$offsetY = $contentFrame->y-$this->headerRowHeight-$this->headerRowGap;			
 			
 			$pdf->MultiCell($cellWidth, $cellHeight, "", 1, 'L', 0, 1, $contentFrame->x+$offsetX, $offsetY);
 			$offsetX += $cellWidth;
@@ -161,7 +169,7 @@ class Vtiger_PDF_InventoryContentViewer extends Vtiger_PDF_ContentViewer {
 			}
 				
 			$summaryLineX = $contentLineX + $this->cells['Code'] + $this->cells['Name'];		
-			$summaryLineY = ($contentFrame->h+$contentFrame->y-$this->headerRowHeight)-$summaryTotalHeight;
+			$summaryLineY = ($contentFrame->h+$contentFrame->y-$this->headerRowHeight-$this->headerRowGap)-$summaryTotalHeight;
 		
 			foreach($summaryCellKeys as $key) {	
 				$pdf->MultiCell($summaryCellLabelWidth, $summaryCellHeight, $key, 1, 'L', 0, 1, $summaryLineX, $summaryLineY);

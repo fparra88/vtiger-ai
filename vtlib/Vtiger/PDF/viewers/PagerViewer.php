@@ -33,8 +33,17 @@ class Vtiger_PDF_PagerViewer extends Vtiger_PDF_Viewer {
 			$displayFormat = $this->model->get('format', $displayFormat);
 		}
 		$contentHeight = $pdf->GetStringHeight($displayFormat, $contentFrame->w/2.0);
+		// Draw below the content box (in the bottom margin) so the page number never
+		// overlaps the last summary row. Auto page break is off so TCPDF does not
+		// open a new page for text placed in the margin.
+		$margins = $pdf->getMargins();
+		$pagerY = $pdf->getPageHeight() - $margins['bottom'] + 3;
+		$autoBreak = $pdf->getAutoPageBreak();
+		$breakMargin = $pdf->getBreakMargin();
+		$pdf->SetAutoPageBreak(false);
 		$pdf->MultiCell($contentFrame->w/2.0, $contentHeight, sprintf($displayFormat, $pdf->getPage()), 0, 'L', 0, 1,
-			$contentFrame->x+$contentFrame->w/2.0, $parent->getTotalHeight());
+			$contentFrame->x+$contentFrame->w/2.0, $pagerY);
+		$pdf->SetAutoPageBreak($autoBreak, $breakMargin);
 	}
 }
 

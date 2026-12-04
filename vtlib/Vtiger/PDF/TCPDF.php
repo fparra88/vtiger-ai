@@ -35,7 +35,10 @@ class Vtiger_PDF_TCPDF extends TCPDF {
 		$sa = substr($sa,0,-1);
 
 		$blocks = explode("\n",$sa);
-		$wmax = $w - (2 * isset($this->cMargin) ? $this->cMargin : 0);
+		// Usable width = cell width minus left/right padding (TCPDF 6 uses cell_padding;
+		// the old cMargin property no longer exists, so wrapping was under-estimated).
+		$paddings = $this->getCellPaddings();
+		$wmax = $w - $paddings['L'] - $paddings['R'];
 
 		$lines = 0;
 		$spacesize = $this->GetCharWidth(32);
